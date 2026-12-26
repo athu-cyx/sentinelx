@@ -187,7 +187,7 @@ export default function SuperAdminPanel() {
   return (
     <section
       id="super-admin"
-      className="panel"
+      className="panel sx-admin"
       style={{ marginTop: '24px' }}
     >
       <div className="panel-header">
@@ -224,7 +224,7 @@ export default function SuperAdminPanel() {
             padding: '12px 14px',
             borderRadius: '9px',
             border: '1px solid rgba(66,133,244,0.25)',
-            background: 'rgba(66,133,244,0.08)',
+            background: 'rgba(91,157,116,0.12)',
           }}
         >
           ? {message}
@@ -234,7 +234,7 @@ export default function SuperAdminPanel() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
           gap: '12px',
           marginBottom: '20px',
         }}
@@ -270,7 +270,7 @@ export default function SuperAdminPanel() {
         ))}
       </div>
 
-      <div
+      <div className="sx-admin-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'minmax(280px, 0.8fr) minmax(0, 1.2fr)',
@@ -319,7 +319,7 @@ export default function SuperAdminPanel() {
                     padding: '10px 12px',
                     borderRadius: '8px',
                     border: '1px solid rgba(255,255,255,0.10)',
-                    background: '#0b1220',
+                    background: 'var(--sx-inset)',
                     color: 'inherit',
                   }}
                 />
@@ -349,7 +349,7 @@ export default function SuperAdminPanel() {
                   padding: '10px 12px',
                   borderRadius: '8px',
                   border: '1px solid rgba(255,255,255,0.10)',
-                  background: '#0b1220',
+                  background: 'var(--sx-inset)',
                   color: 'inherit',
                 }}
               />
@@ -363,8 +363,8 @@ export default function SuperAdminPanel() {
                 padding: '11px 14px',
                 border: 0,
                 borderRadius: '8px',
-                background: '#4285F4',
-                color: '#fff',
+                background: 'var(--sx-primary)',
+                color: 'var(--sx-ink)',
                 fontWeight: 700,
                 cursor: creating ? 'wait' : 'pointer',
                 opacity: creating ? 0.7 : 1,

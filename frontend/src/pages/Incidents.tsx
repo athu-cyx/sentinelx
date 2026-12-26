@@ -40,7 +40,7 @@ export default function Incidents({incidents, canManage, onUpdate}: {incidents: 
       {label:'Loaded incidents',value:incidents.length,detail:'Latest 10 incidents'},
       {label:'Critical incidents',value:incidents.filter(i=>i.severity==='critical').length,tone:'#fb7185'},
       {label:'Open incidents',value:incidents.filter(i=>i.status==='open').length,tone:'#fb923c'},
-      {label:'Investigating',value:incidents.filter(i=>i.status==='investigating').length,tone:'#60a5fa'},
+      {label:'Investigating',value:incidents.filter(i=>i.status==='investigating').length,tone:'var(--sx-gold)'},
     ]}/>
     <Panel title="Incident Feed" subtitle="Monitor, investigate and manage security incidents.">
       <div className="ops-filters">

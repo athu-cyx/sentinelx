@@ -1,4 +1,6 @@
 import './App.css'
+import './OperationsTheme.css'
+import LoginScreen from './components/LoginScreen'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { LayoutDashboard, Activity, Siren, ChartNoAxesCombined, Radar, Bot, BrainCircuit, FileText, ShieldCheck, Plug, Settings as SettingsIcon, RefreshCw, LogOut } from 'lucide-react'
@@ -49,94 +51,17 @@ export default function App() {
     } catch(e){setLoginError(errorMessage(e))} finally {setLoginLoading(false)}
   }
   if(session) return <AuthenticatedApp key={session.token} user={session.user} onLogout={()=>{logout();setLoginError('')}}/>
-    return (
-      <div
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '24px',
-          background: 'radial-gradient(circle at top right, rgba(66,133,244,0.16), transparent 35%), #070b12',
-          color: '#f5f7fb',
-          fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-        }}
-      >
-        <div
-          style={{
-            width: '100%',
-            maxWidth: '430px',
-            padding: '34px',
-            borderRadius: '18px',
-            border: '1px solid rgba(255,255,255,0.10)',
-            background: 'rgba(13,19,31,0.94)',
-            boxShadow: '0 24px 80px rgba(0,0,0,0.45)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '30px' }}>
-            <div style={{ width: '48px', height: '48px', borderRadius: '12px', display: 'grid', placeItems: 'center', fontSize: '24px', fontWeight: 800, background: '#4285F4', color: '#fff' }}>
-              S
-            </div>
-            <div>
-              <h1 style={{ margin: 0, fontSize: '25px' }}>SentinelX</h1>
-              <span style={{ fontSize: '12px', opacity: 0.55 }}>Security Operations Center</span>
-            </div>
-          </div>
-
-          <div style={{ marginBottom: '24px' }}>
-            <p style={{ margin: '0 0 7px', fontSize: '11px', letterSpacing: '0.12em', opacity: 0.55 }}>SECURE ACCESS</p>
-            <h2 style={{ margin: 0, fontSize: '28px' }}>Welcome back</h2>
-            <p style={{ margin: '8px 0 0', opacity: 0.58, fontSize: '14px' }}>
-              Sign in to access the SentinelX security dashboard.
-            </p>
-          </div>
-
-          <form onSubmit={handleLogin}>
-            <label htmlFor="login-username" style={{ display: 'block', marginBottom: '7px', fontSize: '13px', fontWeight: 600 }}>Username</label>
-            <input
-              id="login-username"
-              type="text"
-              value={loginUsername}
-              onChange={(event) => setLoginUsername(event.target.value)}
-              placeholder="Enter username"
-              autoComplete="username"
-              disabled={loginLoading}
-              style={{ width: '100%', boxSizing: 'border-box', padding: '13px 14px', marginBottom: '16px', borderRadius: '9px', border: '1px solid rgba(255,255,255,0.11)', background: '#0a101b', color: '#fff', outline: 'none' }}
-            />
-
-            <label htmlFor="login-password" style={{ display: 'block', marginBottom: '7px', fontSize: '13px', fontWeight: 600 }}>Password</label>
-            <input
-              id="login-password"
-              type="password"
-              value={loginPassword}
-              onChange={(event) => setLoginPassword(event.target.value)}
-              placeholder="Enter password"
-              autoComplete="current-password"
-              disabled={loginLoading}
-              style={{ width: '100%', boxSizing: 'border-box', padding: '13px 14px', marginBottom: '14px', borderRadius: '9px', border: '1px solid rgba(255,255,255,0.11)', background: '#0a101b', color: '#fff', outline: 'none' }}
-            />
-
-            {loginError && (
-              <div style={{ marginBottom: '14px', padding: '11px 12px', borderRadius: '9px', border: '1px solid rgba(255,80,80,0.25)', background: 'rgba(255,80,80,0.08)', fontSize: '13px' }}>
-                {loginError}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loginLoading}
-              style={{ width: '100%', padding: '13px 16px', border: 0, borderRadius: '9px', background: '#4285F4', color: '#fff', fontWeight: 700, fontSize: '14px', cursor: loginLoading ? 'wait' : 'pointer', opacity: loginLoading ? 0.7 : 1 }}
-            >
-              {loginLoading ? 'Signing in...' : 'Sign in to SentinelX'}
-            </button>
-          </form>
-
-          <div style={{ marginTop: '22px', paddingTop: '17px', borderTop: '1px solid rgba(255,255,255,0.07)', textAlign: 'center', fontSize: '11px', opacity: 0.45 }}>
-            Protected Security Operations Environment
-          </div>
-        </div>
-      </div>
-    )
+  return (
+    <LoginScreen
+      username={loginUsername}
+      password={loginPassword}
+      error={loginError}
+      loading={loginLoading}
+      onUsernameChange={setLoginUsername}
+      onPasswordChange={setLoginPassword}
+      onSubmit={handleLogin}
+    />
+  )
 }
 function AuthenticatedApp({user,onLogout}: {user:User;onLogout:()=>void}) {
   const location=useLocation()
@@ -171,9 +96,9 @@ function AuthenticatedApp({user,onLogout}: {user:User;onLogout:()=>void}) {
   const updateIncident=(id:string,status:string)=>{data.updateIncident(id,status);void data.refresh()}
   const errorsForPage=(location.pathname==='/dashboard'?['stats','activity']:location.pathname==='/incidents'||location.pathname==='/ai-copilot'?['incidents']:location.pathname==='/threat-analytics'?['stats']:['/security-events','/threat-intelligence','/ml-detection'].includes(location.pathname)?['events']:[]) as (keyof typeof data.errors)[]
   const errorList=errorsForPage.filter(k=>data.errors[k])
-  return <div className="app">
+  return <div className="app sx-operations">
     <aside className="sidebar">
-      <div className="brand"><div className="brand-icon">S</div><div><h1>SentinelX</h1><span>Security Operations</span></div></div>
+      <div className="brand"><div className="brand-icon"><ShieldCheck size={24} strokeWidth={1.7} aria-hidden="true"/></div><div><h1>Sentinel<span className="sx-brand-x">X</span></h1><span>Security Operations</span></div></div>
       <nav className="navigation" aria-label="Main navigation">{groups.map(group=><div key={group.label}><p className="nav-label">{group.label}</p>{group.links.filter(l=>l.show).map(l=><button key={l.path} className={`nav-item ${location.pathname===l.path?'active':''}`} aria-current={location.pathname===l.path?'page':undefined} title={l.label} onClick={()=>navigate(l.path)}><l.icon size={17} aria-hidden="true"/><span className="nav-text">{l.label}</span>{'count' in l&&<b>{l.count}</b>}</button>)}</div>)}</nav>
       <div className="system-status"><div className="status-dot" style={{background: data.loading&&!data.lastSync?'#facc15':hasErrors?'#fb7185':'#22c55e'}}/><div><strong>{data.loading&&!data.lastSync?'Connecting…':hasErrors?'Data refresh incomplete':'API data connected'}</strong><span>{data.lastSync?'Last sync: '+data.lastSync.toLocaleTimeString():'Awaiting data'}</span></div></div>
     </aside>
@@ -185,6 +110,7 @@ function AuthenticatedApp({user,onLogout}: {user:User;onLogout:()=>void}) {
         <div className="profile"><div className="avatar">{user.username.slice(0,2).toUpperCase()}</div><div><strong>{user.username}</strong><span>{pretty(user.role)}</span></div></div>
         <button className="icon-button" onClick={onLogout} title="Sign out" aria-label="Sign out"><LogOut size={17}/></button>
       </div></header>
+      <div className="sx-page-content" key={location.pathname}>
       {errorList.length>0&&<Notice error>{errorList.map(k=>`${k}: ${data.errors[k]}`).join(' · ')}. Displayed data may be incomplete or stale. Use Refresh to retry.</Notice>}
       {!active?.show?<Notice error>You do not have access to this section.</Notice>:<>
         {data.loading&&!data.lastSync&&!hasErrors&&<p className="ops-muted ops-loading">Loading security data…</p>}
@@ -200,6 +126,7 @@ function AuthenticatedApp({user,onLogout}: {user:User;onLogout:()=>void}) {
         {location.pathname==='/super-admin'&&<SuperAdminPanel/>}
         {location.pathname==='/settings'&&<Settings user={user} autoRefresh={autoRefresh} onAutoRefresh={saveRefresh} onLogout={onLogout}/>}
       </>}
+      </div>
       <footer>SentinelX Security Platform · v1.0.0</footer>
     </main>
   </div>

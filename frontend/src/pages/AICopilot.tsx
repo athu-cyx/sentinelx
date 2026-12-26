@@ -46,7 +46,7 @@ export default function AICopilot({incidents}: {incidents: Incident[]}) {
       setChatError(errorMessage(e));setQuestion(q);setMessages(prev=>prev.slice(0,-1))
     } finally {setAsking(false)}
   }
-  return <div className="ops-page">
+  return <div className="ops-page sx-copilot">
     <Panel title="Ask SentinelX AI" subtitle="Ask about security issues, recent events, incident risks, and recommended investigation steps." actions={<button className="ops-button" disabled={asking||busy||!messages.length} onClick={()=>{setMessages([]);setChatError('')}}>Clear conversation</button>}>
       <div className="ops-actions"><label>Security context <select aria-label="Select incident" disabled={busy||asking} value={id} onChange={e=>{setId(e.target.value);setAnalysis('');setError('');setMessages([]);setChatError('')}}><option value="">All recent activity</option>{incidents.map(i=><option key={i.incident_number} value={i.incident_number}>{i.incident_number} · {pretty(i.threat_type)}</option>)}</select></label></div>
       {selected&&<div className="ops-detail-line"><Badge value={selected.severity}/><span>Risk {selected.risk_score}/100</span><span>{selected.description}</span></div>}

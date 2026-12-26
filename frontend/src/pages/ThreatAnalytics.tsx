@@ -21,7 +21,7 @@ export default function ThreatAnalytics({
     dashboardStats.low_count
 
   return (
-    <section className="panel" style={{ marginTop: 24, padding: 24 }}>
+    <section className="panel sx-analytics" style={{ marginTop: 24, padding: 24 }}>
       <div className="panel-header">
         <div>
           <h3>Threat Analytics</h3>
@@ -35,7 +35,7 @@ export default function ThreatAnalytics({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(160px, 100%), 1fr))',
           gap: 12,
           marginBottom: 18,
         }}
@@ -71,7 +71,7 @@ export default function ThreatAnalytics({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))',
           gap: 18,
         }}
       >

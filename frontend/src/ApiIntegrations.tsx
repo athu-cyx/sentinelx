@@ -173,10 +173,10 @@ const copyGeneratedKey = async (keyId: string) => {
 };
 
   return (
-    <div
+    <div className="sx-integrations"
       style={{
         padding: "30px",
-        color: "#f5f7fb",
+        color: "var(--sx-text)",
         minHeight: "100%",
       }}
     >
@@ -194,7 +194,7 @@ const copyGeneratedKey = async (keyId: string) => {
         <p
           style={{
             marginTop: "8px",
-            color: "#9ca3af",
+            color: "var(--sx-muted)",
             fontSize: "14px",
           }}
         >
@@ -206,8 +206,8 @@ const copyGeneratedKey = async (keyId: string) => {
       {/* Organization */}
       <div
         style={{
-          background: "#111827",
-          border: "1px solid #1f2937",
+          background: "var(--sx-panel)",
+          border: "1px solid var(--sx-line)",
           borderRadius: "14px",
           padding: "20px",
           marginBottom: "20px",
@@ -216,7 +216,7 @@ const copyGeneratedKey = async (keyId: string) => {
         <div
           style={{
             fontSize: "12px",
-            color: "#9ca3af",
+            color: "var(--sx-muted)",
             marginBottom: "7px",
           }}
         >
@@ -236,8 +236,8 @@ const copyGeneratedKey = async (keyId: string) => {
       {/* Generate API Key */}
       <div
         style={{
-          background: "#111827",
-          border: "1px solid #1f2937",
+          background: "var(--sx-panel)",
+          border: "1px solid var(--sx-line)",
           borderRadius: "14px",
           padding: "24px",
           marginBottom: "20px",
@@ -255,7 +255,7 @@ const copyGeneratedKey = async (keyId: string) => {
         <p
           style={{
             margin: "0 0 20px",
-            color: "#9ca3af",
+            color: "var(--sx-muted)",
             fontSize: "14px",
           }}
         >
@@ -267,6 +267,7 @@ const copyGeneratedKey = async (keyId: string) => {
             display: "flex",
             gap: "12px",
             maxWidth: "650px",
+            flexWrap: "wrap",
           }}
         >
           <input
@@ -274,9 +275,10 @@ const copyGeneratedKey = async (keyId: string) => {
             onChange={(e) => setKeyName(e.target.value)}
             placeholder="Example: Production Website"
             style={{
-              flex: 1,
-              background: "#0b1220",
-              border: "1px solid #374151",
+              flex: "1 1 210px",
+              minWidth: 0,
+              background: "var(--sx-inset)",
+              border: "1px solid var(--sx-border)",
               borderRadius: "9px",
               padding: "12px 14px",
               color: "#fff",
@@ -290,9 +292,9 @@ const copyGeneratedKey = async (keyId: string) => {
             style={{
               border: "none",
               borderRadius: "9px",
-              padding: "0 20px",
-              background: "#2563eb",
-              color: "#fff",
+              padding: "12px 20px",
+              background: "var(--sx-primary)",
+              color: "var(--sx-ink)",
               fontWeight: 600,
               cursor: loading ? "not-allowed" : "pointer",
               opacity: loading ? 0.7 : 1,
@@ -358,8 +360,8 @@ const copyGeneratedKey = async (keyId: string) => {
             <button
               onClick={copyKey}
               style={{
-                border: "1px solid #374151",
-                background: "#111827",
+                border: "1px solid var(--sx-border)",
+                background: "var(--sx-panel)",
                 color: "#fff",
                 borderRadius: "8px",
                 padding: "12px 16px",
@@ -408,8 +410,8 @@ const copyGeneratedKey = async (keyId: string) => {
       {/* Existing Keys */}
       <div
         style={{
-          background: "#111827",
-          border: "1px solid #1f2937",
+          background: "var(--sx-panel)",
+          border: "1px solid var(--sx-line)",
           borderRadius: "14px",
           padding: "24px",
           marginBottom: "20px",
@@ -425,14 +427,14 @@ const copyGeneratedKey = async (keyId: string) => {
         </h2>
 
         {loadingKeys ? (
-          <div style={{ color: "#9ca3af" }}>Loading API keys...</div>
+          <div style={{ color: "var(--sx-muted)" }}>Loading API keys...</div>
         ) : keys.length === 0 ? (
           <div
             style={{
               padding: "25px",
               textAlign: "center",
-              color: "#9ca3af",
-              border: "1px dashed #374151",
+              color: "var(--sx-muted)",
+              border: "1px dashed var(--sx-border)",
               borderRadius: "10px",
             }}
           >
@@ -466,7 +468,7 @@ const copyGeneratedKey = async (keyId: string) => {
                     <td style={tdStyle}>
                       <code
                         style={{
-                          color: "#93c5fd",
+                          color: "var(--sx-gold)",
                         }}
                       >
                         {key.key_prefix}••••••••
@@ -508,9 +510,9 @@ const copyGeneratedKey = async (keyId: string) => {
       <button
         onClick={() => copyGeneratedKey(key.id)}
         style={{
-          border: "1px solid #1d4ed8",
-          background: "#172554",
-          color: "#93c5fd",
+          border: "1px solid var(--sx-border)",
+          background: "var(--sx-hover)",
+          color: "var(--sx-gold)",
           borderRadius: "7px",
           padding: "7px 11px",
           cursor: "pointer",
@@ -549,8 +551,8 @@ const copyGeneratedKey = async (keyId: string) => {
       {/* Integration Guide */}
       <div
         style={{
-          background: "#111827",
-          border: "1px solid #1f2937",
+          background: "var(--sx-panel)",
+          border: "1px solid var(--sx-line)",
           borderRadius: "14px",
           padding: "24px",
         }}
@@ -566,7 +568,7 @@ const copyGeneratedKey = async (keyId: string) => {
 
         <p
           style={{
-            color: "#9ca3af",
+            color: "var(--sx-muted)",
             fontSize: "14px",
             lineHeight: 1.6,
           }}
@@ -579,15 +581,15 @@ const copyGeneratedKey = async (keyId: string) => {
         <div
           style={{
             marginTop: "18px",
-            background: "#0b1220",
+            background: "var(--sx-inset)",
             borderRadius: "10px",
             padding: "18px",
-            border: "1px solid #1f2937",
+            border: "1px solid var(--sx-line)",
           }}
         >
           <div
             style={{
-              color: "#60a5fa",
+              color: "var(--sx-gold)",
               fontWeight: 600,
               marginBottom: "10px",
             }}
@@ -598,7 +600,7 @@ const copyGeneratedKey = async (keyId: string) => {
           <code
             style={{
               fontSize: "13px",
-              color: "#d1d5db",
+              color: "var(--sx-text)",
             }}
           >
             POST {API_BASE_URL}/api/events/ingest
@@ -606,7 +608,7 @@ const copyGeneratedKey = async (keyId: string) => {
 
           <div
             style={{
-              color: "#60a5fa",
+              color: "var(--sx-gold)",
               fontWeight: 600,
               marginTop: "18px",
               marginBottom: "10px",
@@ -618,7 +620,7 @@ const copyGeneratedKey = async (keyId: string) => {
           <code
             style={{
               fontSize: "13px",
-              color: "#d1d5db",
+              color: "var(--sx-text)",
             }}
           >
             X-API-Key: YOUR_API_KEY
@@ -626,7 +628,7 @@ const copyGeneratedKey = async (keyId: string) => {
 
           <div
             style={{
-              color: "#60a5fa",
+              color: "var(--sx-gold)",
               fontWeight: 600,
               marginTop: "18px",
               marginBottom: "10px",
@@ -639,10 +641,10 @@ const copyGeneratedKey = async (keyId: string) => {
             style={{
               margin: 0,
               padding: "15px",
-              background: "#050a12",
+              background: "var(--sx-inset)",
               borderRadius: "8px",
               overflowX: "auto",
-              color: "#d1d5db",
+              color: "var(--sx-text)",
               fontSize: "12px",
               lineHeight: 1.6,
             }}
@@ -665,15 +667,15 @@ const copyGeneratedKey = async (keyId: string) => {
 const thStyle: React.CSSProperties = {
   textAlign: "left",
   padding: "12px",
-  borderBottom: "1px solid #374151",
-  color: "#9ca3af",
+  borderBottom: "1px solid var(--sx-border)",
+  color: "var(--sx-muted)",
   fontWeight: 600,
   whiteSpace: "nowrap",
 };
 
 const tdStyle: React.CSSProperties = {
   padding: "13px 12px",
-  borderBottom: "1px solid #1f2937",
-  color: "#e5e7eb",
+  borderBottom: "1px solid var(--sx-line)",
+  color: "var(--sx-text)",
   verticalAlign: "middle",
 };

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-export function MetricGrid({items}: {items: {label: string; value: ReactNode; detail?: string; tone?: string}[]}) {
+export function MetricGrid({items}: {items: {label: string; value: ReactNode; detail?: string; tone?: string; icon?: ReactNode}[]}) {
   return <section className="ops-metrics">{items.map(i => <div className="ops-metric" key={i.label}>
-    <span>{i.label}</span><strong style={{color:i.tone}}>{i.value}</strong>{i.detail && <small>{i.detail}</small>}
+    <span>{i.label}</span>{i.icon && <div className="sx-metric-icon" aria-hidden="true">{i.icon}</div>}<strong style={{color:i.tone}}>{i.value}</strong>{i.detail && <small>{i.detail}</small>}
   </div>)}</section>
 }
 export function Panel({title, subtitle, actions, children}: { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {

@@ -39,7 +39,7 @@ export default function SecurityEvents({securityEvents}: {securityEvents: Securi
   return (
         <section
           id="security-events"
-          className="panel"
+          className="panel sx-events"
           style={{ marginTop: '24px', scrollMarginTop: '24px' }}
         >
           <div className="panel-header">
@@ -55,7 +55,7 @@ export default function SecurityEvents({securityEvents}: {securityEvents: Securi
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))',
               gap: '10px',
               marginBottom: '16px',
             }}
@@ -71,7 +71,7 @@ export default function SecurityEvents({securityEvents}: {securityEvents: Securi
                 padding: '10px 12px',
                 borderRadius: '8px',
                 border: '1px solid rgba(255,255,255,0.10)',
-                background: '#0b1220',
+                background: 'var(--sx-inset)',
                 color: 'inherit',
               }}
             />
@@ -84,7 +84,7 @@ export default function SecurityEvents({securityEvents}: {securityEvents: Securi
                 padding: '10px 12px',
                 borderRadius: '8px',
                 border: '1px solid rgba(255,255,255,0.10)',
-                background: '#0b1220',
+                background: 'var(--sx-inset)',
                 color: 'inherit',
               }}
             >
@@ -103,7 +103,7 @@ export default function SecurityEvents({securityEvents}: {securityEvents: Securi
                 padding: '10px 12px',
                 borderRadius: '8px',
                 border: '1px solid rgba(255,255,255,0.10)',
-                background: '#0b1220',
+                background: 'var(--sx-inset)',
                 color: 'inherit',
               }}
             >
@@ -245,7 +245,7 @@ export default function SecurityEvents({securityEvents}: {securityEvents: Securi
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))',
                   gap: '12px',
                 }}
               >
