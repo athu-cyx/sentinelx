@@ -6,16 +6,22 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+from sqlalchemy.orm import Session
+from app.core.database import get_db
+from app.models.user import User
+from app.models.organization import Organization
 
 
 # ============================================================
 # CONFIGURATION
 # ============================================================
 
-SECRET_KEY = os.getenv(
-    "SECRET_KEY",
-    "sentinelx-development-secret-change-this-before-production",
-)
+SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
+if len(SECRET_KEY) < 32 or SECRET_KEY == "sentinelx-development-secret-change-this-before-production":
+    raise RuntimeError(
+        "Set a unique SECRET_KEY of at least 32 characters in backend/.env before starting SentinelX. "
+        "Use the release configuration helper to generate one."
+    )
 
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
@@ -130,6 +136,7 @@ def decode_access_token(token: str) -> dict | None:
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db),
 ) -> dict:
 
     token = credentials.credentials
@@ -146,7 +153,18 @@ def get_current_user(
             },
         )
 
-    return user
+    account = db.query(User).filter(User.username == user["username"]).first()
+    if not account or not account.is_active or account.role not in ALL_ROLES:
+        raise HTTPException(status_code=401, detail="Account is inactive or unavailable.")
+    if account.role != user["role"] or account.organization_name != user["organization_name"]:
+        raise HTTPException(status_code=401, detail="Account permissions changed. Sign in again.")
+    # Preserve legacy local accounts as Internal; only platform admins have global scope.
+    organization_name = account.organization_name or ("Internal" if account.role != ROLE_SUPER_ADMIN else None)
+    if organization_name:
+        org = db.query(Organization).filter(Organization.name == organization_name).first()
+        if org is not None and not org.is_active:
+            raise HTTPException(status_code=401, detail="Organization is inactive.")
+    return {**user, "organization_name": organization_name}
 
 
 # ============================================================

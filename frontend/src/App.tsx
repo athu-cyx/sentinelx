@@ -1,250 +1,54 @@
-﻿import './App.css'
+import './App.css'
 import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { LayoutDashboard, Activity, Siren, ChartNoAxesCombined, Radar, Bot, BrainCircuit, FileText, ShieldCheck, Plug, Settings as SettingsIcon, RefreshCw, LogOut } from 'lucide-react'
 import ApiIntegrations from './ApiIntegrations'
 import SuperAdminPanel from './SuperAdminPanel'
 import Dashboard from './pages/Dashboard'
+import ThreatAnalytics from './pages/ThreatAnalytics'
+import SecurityEvents from './pages/SecurityEvents'
+import Incidents from './pages/Incidents'
+import ThreatIntelligence from './pages/ThreatIntelligence'
+import AICopilot from './pages/AICopilot'
+import MLDetection from './pages/MLDetection'
+import Reports from './pages/Reports'
+import Settings from './pages/Settings'
+import { api, canInvestigate, errorMessage, pretty, readSession, SESSION_EXPIRED } from './lib/api'
+import type { User } from './lib/api'
+import { useOperations } from './lib/useOperations'
+import { Notice } from './components/OperationsUI'
 
-
-const API_BASE_URL = 'http://127.0.0.1:8000'
-
-
-function getAuthHeaders(): HeadersInit {
-  const token = localStorage.getItem('sentinelx_access_token')
-
-  return token
-    ? {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      }
-    : {
-        'Content-Type': 'application/json',
-      }
-}
-
-function App() {
-  const [accessToken, setAccessToken] = useState<string | null>(
-    () => localStorage.getItem('sentinelx_access_token')
-  )
-  const [currentUser, setCurrentUser] = useState<{
-  username: string
-  email: string
-  role: string
-  organization_name?: string | null
-} | null>(() => {
-    const savedUser = localStorage.getItem('sentinelx_user')
-    try {
-      return savedUser ? JSON.parse(savedUser) : null
-    } catch {
-      return null
-    }
-  })
-
-  const currentRole = currentUser?.role || 'viewer'
-  const isAdmin = currentRole === 'admin'
-  const isAnalyst = currentRole === 'analyst'
-  const isSuperAdmin = currentRole === 'super_admin'
-  const [activeSection, setActiveSection] = useState<'dashboard' | 'super-admin'>('dashboard')
-
-  const [loginUsername, setLoginUsername] = useState('')
-  const [loginPassword, setLoginPassword] = useState('')
-  const [loginLoading, setLoginLoading] = useState(false)
-  const [loginError, setLoginError] = useState('')
-
-  const [dashboardStats, setDashboardStats] = useState({
-    total_events: 0,
-    threats_detected: 0,
-    critical_threats: 0,
-    blocked_ips: 0,
-    critical_count: 0,
-    high_count: 0,
-    medium_count: 0,
-    low_count: 0,
-  })
-
-  const [incidents, setIncidents] = useState<any[]>([])
-  const [activity, setActivity] = useState<any[]>([])
-
-  // Security Events
-  const [securityEvents, setSecurityEvents] = useState<any[]>([])
-  const [eventSearch, setEventSearch] = useState('')
-  const [eventSeverity, setEventSeverity] = useState('all')
-  const [eventType, setEventType] = useState('all')
-  const [selectedEvent, setSelectedEvent] = useState<any | null>(null)
-
-  // AI Security Copilot state
-  const [selectedIncident, setSelectedIncident] = useState<any | null>(null)
-  const [aiAnalysis, setAiAnalysis] = useState<string>('')
-  const [aiLoading, setAiLoading] = useState(false)
-  const [aiError, setAiError] = useState<string>('')
-  const [statusUpdating, setStatusUpdating] = useState(false)
-  const [statusError, setStatusError] = useState<string>('')
-
-  async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-
-    if (!loginUsername.trim() || !loginPassword) {
-      setLoginError('Please enter your username and password.')
-      return
-    }
-
-    setLoginLoading(true)
-    setLoginError('')
-
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/auth/login`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            username: loginUsername.trim(),
-            password: loginPassword,
-          }),
-        }
-      )
-
-      const data = await response.json().catch(() => null)
-
-      if (!response.ok) {
-        throw new Error(data?.detail || 'Invalid username or password.')
-      }
-
-      if (!data?.access_token || !data?.user) {
-        throw new Error('Invalid login response from SentinelX API.')
-      }
-
-      localStorage.setItem('sentinelx_access_token', data.access_token)
-      localStorage.setItem('sentinelx_user', JSON.stringify(data.user))
-
-      setAccessToken(data.access_token)
-      setCurrentUser(data.user)
-      setLoginPassword('')
-    } catch (error) {
-      console.error('SentinelX login failed:', error)
-      setLoginError(
-        error instanceof Error
-          ? error.message
-          : 'Unable to login to SentinelX.'
-      )
-    } finally {
-      setLoginLoading(false)
-    }
-  }
-
-  function handleLogout() {
+export default function App() {
+  const [session,setSession] = useState(readSession)
+  const [loginUsername,setLoginUsername] = useState('')
+  const [loginPassword,setLoginPassword] = useState('')
+  const [loginError,setLoginError] = useState('')
+  const [loginLoading,setLoginLoading] = useState(false)
+  function logout() {
     localStorage.removeItem('sentinelx_access_token')
     localStorage.removeItem('sentinelx_user')
-    setAccessToken(null)
-    setCurrentUser(null)
-    setLoginUsername('')
+    setSession(null)
     setLoginPassword('')
+    setLoginUsername('')
   }
-
-  useEffect(() => {
-    async function loadDashboardStats() {
-      try {
-        const response = await fetch(
-       `${API_BASE_URL}/api/dashboard/stats`,
-       {
-       headers: getAuthHeaders(),
-       }
-      )
-
-        if (!response.ok) {
-          throw new Error(`API error: ${response.status}`)
-        }
-
-        const data = await response.json()
-
-        console.log('SentinelX Dashboard Stats:', data)
-
-        setDashboardStats(data)
-      } catch (error) {
-        console.error('Failed to fetch dashboard stats:', error)
-      }
-    }
-
-    async function loadIncidents() {
-      try {
-        const response = await fetch(
-       `${API_BASE_URL}/api/incidents/`,
-       {
-        headers: getAuthHeaders(),
-       }
-      )
-
-        if (!response.ok) {
-          throw new Error(`API error: ${response.status}`)
-        }
-
-        const data = await response.json()
-
-        console.log('SentinelX Incidents:', data)
-
-        setIncidents(data.incidents)
-
-        // Automatically select the latest incident
-        if (data.incidents && data.incidents.length > 0) {
-          setSelectedIncident(data.incidents[0])
-        }
-      } catch (error) {
-        console.error('Failed to fetch incidents:', error)
-      }
-    }
-
-    async function loadActivity() {
-      try {
-        const response = await fetch(
-  `${API_BASE_URL}/api/dashboard/activity`,
-  {
-    headers: getAuthHeaders(),
+  useEffect(()=>{
+    const expire = () => { logout(); setLoginError('Your session expired or is invalid. Please sign in again.') }
+    window.addEventListener(SESSION_EXPIRED,expire)
+    return ()=>window.removeEventListener(SESSION_EXPIRED,expire)
+  },[])
+  async function handleLogin(event:React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if(!loginUsername.trim()||!loginPassword) {setLoginError('Please enter your username and password.');return}
+    setLoginLoading(true);setLoginError('')
+    try {
+      const result = await api<{access_token:string;user:User}>('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:loginUsername.trim(),password:loginPassword})})
+      if(!result.access_token||!result.user) throw new Error('Invalid login response.')
+      localStorage.setItem('sentinelx_access_token',result.access_token)
+      localStorage.setItem('sentinelx_user',JSON.stringify(result.user))
+      setSession({token:result.access_token,user:result.user});setLoginPassword('')
+    } catch(e){setLoginError(errorMessage(e))} finally {setLoginLoading(false)}
   }
-)
-
-        if (!response.ok) {
-          throw new Error(`API error: ${response.status}`)
-        }
-
-        const data = await response.json()
-
-        console.log('SentinelX Threat Activity:', data)
-
-        setActivity(data.activity)
-      } catch (error) {
-        console.error('Failed to fetch threat activity:', error)
-      }
-    }
-
-    async function loadSecurityEvents() {
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/api/events/`,
-          {
-            headers: getAuthHeaders(),
-          }
-        )
-
-        if (!response.ok) {
-          throw new Error(`API error: ${response.status}`)
-        }
-
-        const data = await response.json()
-        console.log('SentinelX Security Events:', data)
-        setSecurityEvents(data.events || [])
-      } catch (error) {
-        console.error('Failed to fetch security events:', error)
-      }
-    }
-
-    loadDashboardStats()
-    loadIncidents()
-    loadActivity()
-    loadSecurityEvents()
-  }, [accessToken])
-
-  if (!accessToken) {
+  if(session) return <AuthenticatedApp key={session.token} user={session.user} onLogout={()=>{logout();setLoginError('')}}/>
     return (
       <div
         style={{
@@ -288,8 +92,9 @@ function App() {
           </div>
 
           <form onSubmit={handleLogin}>
-            <label style={{ display: 'block', marginBottom: '7px', fontSize: '13px', fontWeight: 600 }}>Username</label>
+            <label htmlFor="login-username" style={{ display: 'block', marginBottom: '7px', fontSize: '13px', fontWeight: 600 }}>Username</label>
             <input
+              id="login-username"
               type="text"
               value={loginUsername}
               onChange={(event) => setLoginUsername(event.target.value)}
@@ -299,8 +104,9 @@ function App() {
               style={{ width: '100%', boxSizing: 'border-box', padding: '13px 14px', marginBottom: '16px', borderRadius: '9px', border: '1px solid rgba(255,255,255,0.11)', background: '#0a101b', color: '#fff', outline: 'none' }}
             />
 
-            <label style={{ display: 'block', marginBottom: '7px', fontSize: '13px', fontWeight: 600 }}>Password</label>
+            <label htmlFor="login-password" style={{ display: 'block', marginBottom: '7px', fontSize: '13px', fontWeight: 600 }}>Password</label>
             <input
+              id="login-password"
               type="password"
               value={loginPassword}
               onChange={(event) => setLoginPassword(event.target.value)}
@@ -312,7 +118,7 @@ function App() {
 
             {loginError && (
               <div style={{ marginBottom: '14px', padding: '11px 12px', borderRadius: '9px', border: '1px solid rgba(255,80,80,0.25)', background: 'rgba(255,80,80,0.08)', fontSize: '13px' }}>
-                ? {loginError}
+                {loginError}
               </div>
             )}
 
@@ -321,7 +127,7 @@ function App() {
               disabled={loginLoading}
               style={{ width: '100%', padding: '13px 16px', border: 0, borderRadius: '9px', background: '#4285F4', color: '#fff', fontWeight: 700, fontSize: '14px', cursor: loginLoading ? 'wait' : 'pointer', opacity: loginLoading ? 0.7 : 1 }}
             >
-              {loginLoading ? 'Signing in...' : 'Sign in to SentinelX ?'}
+              {loginLoading ? 'Signing in...' : 'Sign in to SentinelX'}
             </button>
           </form>
 
@@ -331,657 +137,70 @@ function App() {
         </div>
       </div>
     )
-  }
-
-  // AI Security Copilot
-  async function analyzeIncident(incident: any) {
-    if (!incident?.incident_number) {
-      return
-    }
-
-    setSelectedIncident(incident)
-    setAiLoading(true)
-    setAiError('')
-    setAiAnalysis('')
-
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/incidents/${encodeURIComponent(
-          incident.incident_number
-        )}/analyze`,
-        {
-          method: 'POST',
-          headers: getAuthHeaders(),
-        }
-      )
-
-      if (!response.ok) {
-        throw new Error(`AI API error: ${response.status}`)
-      }
-
-      const data = await response.json()
-
-      console.log('SentinelX AI Analysis:', data)
-
-      if (data.ai_analysis?.success) {
-        setAiAnalysis(data.ai_analysis.analysis || 'No AI analysis returned.')
-      } else {
-        setAiError(
-          data.ai_analysis?.analysis ||
-            'AI Security Copilot is currently unavailable.'
-        )
-      }
-    } catch (error) {
-      console.error('Failed to analyze incident:', error)
-
-      setAiError(
-        'Unable to connect to SentinelX AI Security Copilot. Make sure the backend and Ollama are running.'
-      )
-    } finally {
-      setAiLoading(false)
-    }
-  }
-
-  // Incident Management
-  async function updateIncidentStatus(incident: any, newStatus: string) {
-    if (!incident?.incident_number || !newStatus) {
-      return
-    }
-
-    setStatusUpdating(true)
-    setStatusError('')
-
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/incidents/${encodeURIComponent(
-          incident.incident_number
-        )}/status?status=${encodeURIComponent(newStatus)}`,
-        {
-          method: 'PATCH',
-          headers: getAuthHeaders(),
-        }
-      )
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => null)
-        throw new Error(
-          errorData?.detail?.message ||
-            errorData?.detail ||
-            `Status update failed: ${response.status}`
-        )
-      }
-
-      const data = await response.json()
-
-      setIncidents((previousIncidents) =>
-        previousIncidents.map((item) =>
-          item.incident_number === incident.incident_number
-            ? { ...item, status: data.status }
-            : item
-        )
-      )
-
-      setSelectedIncident((previousIncident: any) =>
-        previousIncident?.incident_number === incident.incident_number
-          ? { ...previousIncident, status: data.status }
-          : previousIncident
-      )
-    } catch (error) {
-      console.error('Failed to update incident status:', error)
-      setStatusError(
-        error instanceof Error
-          ? error.message
-          : 'Unable to update incident status.'
-      )
-    } finally {
-      setStatusUpdating(false)
-    }
-  }
-
-  const activityPoints = activity
-    .map((item, index) => {
-      const x =
-        (index / Math.max(activity.length - 1, 1)) * 800
-
-      const maxCount = Math.max(
-        ...activity.map((a) => a.count),
-        1
-      )
-
-      const y =
-        220 - (item.count / maxCount) * 190
-
-      return `${x},${y}`
-    })
-    .join(' ')
-
-  const filteredSecurityEvents = securityEvents.filter((event) => {
-    const search = eventSearch.trim().toLowerCase()
-
-    const matchesSearch =
-      !search ||
-      String(event.event_type || '').toLowerCase().includes(search) ||
-      String(event.username || '').toLowerCase().includes(search) ||
-      String(event.source_ip || '').toLowerCase().includes(search) ||
-      String(event.description || '').toLowerCase().includes(search)
-
-    const matchesSeverity =
-      eventSeverity === 'all' ||
-      String(event.severity || '').toLowerCase() === eventSeverity
-
-    const matchesType =
-      eventType === 'all' ||
-      String(event.event_type || '').toLowerCase() === eventType
-
-    return matchesSearch && matchesSeverity && matchesType
-  })
-
-  const eventTypes = Array.from(
-    new Set(
-      securityEvents
-        .map((event) => event.event_type)
-        .filter(Boolean)
-    )
-  )
-
-  return (
-    <div className="app">
-
-      {/* Sidebar */}
-      <aside className="sidebar">
-
-        <div className="brand">
-          <div className="brand-icon">S</div>
-
-          <div>
-            <h1>SentinelX</h1>
-            <span>Security Operations</span>
-          </div>
-        </div>
-                <nav className="navigation">
-
-          <p className="nav-label">MONITOR</p>
-
-          <button
-            className={`nav-item ${activeSection === 'dashboard' ? 'active' : ''}`}
-            onClick={() => setActiveSection('dashboard')}
-          >
-            <span>?</span>
-            Dashboard
-          </button>
-
-          <button
-            className="nav-item"
-            onClick={() =>
-              document
-                .getElementById('security-events')
-                ?.scrollIntoView({ behavior: 'smooth' })
-            }
-          >
-            <span>?</span>
-            Security Events
-            <b>{securityEvents.length}</b>
-          </button>
-
-          <button className="nav-item">
-            <span>?</span>
-            Incidents
-            <b>{incidents.length}</b>
-          </button>
-
-          <button
-            className="nav-item"
-            onClick={() =>
-              document
-                .getElementById('threat-analytics')
-                ?.scrollIntoView({ behavior: 'smooth' })
-            }
-          >
-            <span>?</span>
-            Threat Analytics
-          </button>
-
-          <button className="nav-item">
-            <span>?</span>
-            Threat Intelligence
-          </button>
-
-          <p className="nav-label">ANALYZE</p>
-
-          {(isAdmin || isAnalyst) && (
-            <button
-              className="nav-item"
-              onClick={() => {
-                if (selectedIncident) {
-                  analyzeIncident(selectedIncident)
-                }
-              }}
-            >
-              <span>?</span>
-              AI Security Copilot
-            </button>
-          )}
-
-          <button className="nav-item">
-            <span>?</span>
-            ML Detection
-          </button>
-
-          <button className="nav-item">
-            <span>?</span>
-            Reports
-          </button>
-
-          <p className="nav-label">SYSTEM</p>
-
-          {isSuperAdmin && (
-            <button
-              className={`nav-item ${activeSection === 'super-admin' ? 'active' : ''}`}
-              onClick={() => setActiveSection('super-admin')}
-            >
-              <span>?</span>
-              Super Admin
-            </button>
-          )}
-
-          <button
-            className="nav-item"
-            onClick={() =>
-              document
-                .getElementById('api-integrations')
-                ?.scrollIntoView({ behavior: 'smooth' })
-            }
-          >
-            <span>?</span>
-            API Integrations
-          </button>
-
-          <button className="nav-item">
-            <span>?</span>
-            Settings
-          </button>
-
-        </nav>
-
-        <div className="system-status">
-          <div className="status-dot" />
-
-          <div>
-            <strong>All systems operational</strong>
-            <span>Last sync: 12 sec ago</span>
-          </div>
-        </div>
-
-      </aside>
-
-      {/* Main Content */}
-      <main className="main-content">
-
-        <header className="topbar">
-
-          <div>
-            <p className="eyebrow">
-              SECURITY OPERATIONS CENTER
-            </p>
-
-            <h2>
-              {activeSection === 'super-admin'
-                ? 'Super Admin Control Center'
-                : 'Security Overview'}
-            </h2>
-          </div>
-
-          <div className="topbar-actions">
-
-            <div className="live-status">
-              <span />
-              LIVE MONITORING
-            </div>
-
-            <button className="icon-button">
-              ?
-            </button>
-
-            <button className="icon-button">
-              ?
-            </button>
-
-            <div className="profile">
-
-              <div className="avatar">
-                AD
-              </div>
-
-              <div>
-                <strong>
-                  {currentUser?.username || 'Security Admin'}
-                </strong>
-
-                <span>
-                  {currentUser?.role
-                    ? currentUser.role.charAt(0).toUpperCase() +
-                      currentUser.role.slice(1)
-                    : 'Administrator'}
-                </span>
-              </div>
-
-            </div>
-
-            <button
-              className="icon-button"
-              onClick={handleLogout}
-              title="Logout"
-            >
-              ?
-            </button>
-
-          </div>
-
-        </header>
-
-        {activeSection === 'dashboard' && (
-          <>
-            {/* Statistics */}
-            <Dashboard
-              dashboardStats={dashboardStats}
-              activityPoints={activityPoints}
-              incidents={incidents}
-              selectedIncident={selectedIncident}
-              setSelectedIncident={setSelectedIncident}
-              isAdmin={isAdmin}
-              isAnalyst={isAnalyst}
-              aiLoading={aiLoading}
-              aiError={aiError}
-              aiAnalysis={aiAnalysis}
-              statusUpdating={statusUpdating}
-              statusError={statusError}
-              analyzeIncident={analyzeIncident}
-              updateIncidentStatus={updateIncidentStatus}
-            />
-        {/* Security Events */}
-        <section
-          id="security-events"
-          className="panel"
-          style={{ marginTop: '24px', scrollMarginTop: '24px' }}
-        >
-          <div className="panel-header">
-            <div>
-              <h3>Security Events</h3>
-              <span>Live security events received and processed by SentinelX</span>
-            </div>
-            <strong style={{ fontSize: '13px', opacity: 0.7 }}>
-              {filteredSecurityEvents.length} of {securityEvents.length} events
-            </strong>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'minmax(220px, 1fr) 160px 180px',
-              gap: '10px',
-              marginBottom: '16px',
-            }}
-          >
-            <input
-              value={eventSearch}
-              onChange={(event) => setEventSearch(event.target.value)}
-              placeholder="Search IP, username, event..."
-              style={{
-                width: '100%',
-                boxSizing: 'border-box',
-                padding: '10px 12px',
-                borderRadius: '8px',
-                border: '1px solid rgba(255,255,255,0.10)',
-                background: '#0b1220',
-                color: 'inherit',
-              }}
-            />
-
-            <select
-                          value={eventSeverity}
-              onChange={(event) => setEventSeverity(event.target.value)}
-              style={{
-                padding: '10px 12px',
-                borderRadius: '8px',
-                border: '1px solid rgba(255,255,255,0.10)',
-                background: '#0b1220',
-                color: 'inherit',
-              }}
-            >
-              <option value="all">All Severity</option>
-              <option value="critical">Critical</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
-
-            <select
-              value={eventType}
-              onChange={(event) => setEventType(event.target.value)}
-              style={{
-                padding: '10px 12px',
-                borderRadius: '8px',
-                border: '1px solid rgba(255,255,255,0.10)',
-                background: '#0b1220',
-                color: 'inherit',
-              }}
-            >
-              <option value="all">All Event Types</option>
-              {eventTypes.map((type) => (
-                <option key={type} value={type}>
-                  {String(type).replaceAll('_', ' ')}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {filteredSecurityEvents.length === 0 ? (
-            <div style={{ padding: '32px', textAlign: 'center', opacity: 0.65 }}>
-              No security events match the selected filters.
-            </div>
-          ) : (
-            <div
-              style={{
-                overflowX: 'auto',
-                border: '1px solid rgba(255,255,255,0.07)',
-                borderRadius: '10px',
-              }}
-            >
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '850px' }}>
-                <thead>
-                  <tr>
-                    {['Time', 'Event', 'Username', 'Source IP', 'Risk', 'Severity', 'Status'].map(
-                      (heading) => (
-                        <th
-                          key={heading}
-                          style={{
-                            textAlign: 'left',
-                            padding: '12px 14px',
-                            fontSize: '11px',
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.05em',
-                            opacity: 0.55,
-                            borderBottom: '1px solid rgba(255,255,255,0.07)',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {heading}
-                        </th>
-                      )
-                    )}
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {filteredSecurityEvents.map((event) => {
-                    const severity = String(event.severity || 'low').toLowerCase()
-
-                    return (
-                      <tr
-                        key={event.id}
-                        onClick={() => setSelectedEvent(event)}
-                        style={{
-                          cursor: 'pointer',
-                          borderBottom: '1px solid rgba(255,255,255,0.05)',
-                        }}
-                      >
-                        <td style={{ padding: '12px 14px', fontSize: '12px' }}>
-                          {new Date(event.timestamp).toLocaleString()}
-                        </td>
-
-                        <td style={{ padding: '12px 14px', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                          {String(event.event_type || 'unknown').replaceAll('_', ' ')}
-                        </td>
-
-                        <td style={{ padding: '12px 14px' }}>
-                          {event.username || '�'}
-                        </td>
-
-                        <td style={{ padding: '12px 14px' }}>
-                          {event.source_ip || '�'}
-                        </td>
-
-                        <td style={{ padding: '12px 14px', fontWeight: 700 }}>
-                          {event.risk_score ?? 0}
-                        </td>
-
-                        <td style={{ padding: '12px 14px' }}>
-                          <span
-                            className={`incident-severity ${severity}`}
-                            style={{ display: 'inline-block' }}
-                          >
-                            {severity.toUpperCase()}
-                          </span>
-                        </td>
-
-                        <td style={{ padding: '12px 14px' }}>
-                          {String(event.status || 'new').toUpperCase()}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {selectedEvent && (
-            <div
-              style={{
-                marginTop: '16px',
-                padding: '16px',
-                borderRadius: '10px',
-                border: '1px solid rgba(255,255,255,0.08)',
-                background: 'rgba(255,255,255,0.02)',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '12px',
-                  marginBottom: '12px',
-                }}
-              >
-                <div>
-                  <strong>Event Details</strong>
-                  <div style={{ fontSize: '12px', opacity: 0.55 }}>
-                    {selectedEvent.id}
-                  </div>
-                </div>
-
-                <button
-                  className="view-all"
-                  onClick={() => setSelectedEvent(null)}
-                >
-                  Close
-                </button>
-              </div>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                  gap: '12px',
-                }}
-              >
-                {[
-                  [
-                    'Event Type',
-                    String(selectedEvent.event_type || 'unknown').replaceAll('_', ' '),
-                  ],
-                  ['Username', selectedEvent.username || '�'],
-                  ['Source IP', selectedEvent.source_ip || '�'],
-                  ['Device', selectedEvent.device || '�'],
-                  ['Location', selectedEvent.location || '�'],
-                  ['Risk Score', `${selectedEvent.risk_score ?? 0}/100`],
-                  ['Severity', String(selectedEvent.severity || 'low').toUpperCase()],
-                  ['Status', String(selectedEvent.status || 'new').toUpperCase()],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <span style={{ fontSize: '11px', opacity: 0.55 }}>
-                      {label.toUpperCase()}
-                    </span>
-
-                    <strong
-                      style={{
-                        display: 'block',
-                        marginTop: '4px',
-                      }}
-                    >
-                      {value}
-                    </strong>
-                  </div>
-                ))}
-              </div>
-
-              <div style={{ marginTop: '14px' }}>
-                <span style={{ fontSize: '11px', opacity: 0.55 }}>
-                  DESCRIPTION
-                </span>
-
-                <p
-                  style={{
-                    marginTop: '5px',
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {selectedEvent.description || 'No description available.'}
-                </p>
-              </div>
-            </div>
-          )}
-        </section>
-
-        <section
-          id="api-integrations"
-          style={{
-            marginTop: '24px',
-          }}
-        >
-          <ApiIntegrations />
-        </section>
-
-        <footer>
-          SentinelX Security Platform
-          <span>�</span>
-          Engine status: Operational
-          <span>�</span>
-          v1.0.0
-        </footer>
-
-          </>
-        )}
-
-        {activeSection === 'super-admin' && isSuperAdmin && (
-          <SuperAdminPanel />
-        )}
-
-      </main>
-
-    </div>
-  )
 }
-
-export default App
+function AuthenticatedApp({user,onLogout}: {user:User;onLogout:()=>void}) {
+  const location=useLocation()
+  const navigate=useNavigate()
+  const [autoRefresh,setAutoRefresh]=useState(()=>localStorage.getItem('sentinelx_auto_refresh')!=='false')
+  const data=useOperations(autoRefresh)
+  const canManage=canInvestigate(user.role)
+  const groups=[
+    {label:'MONITOR',links:[
+      {path:'/dashboard',label:'Dashboard',icon:LayoutDashboard,show:true},
+      {path:'/security-events',label:'Security Events',icon:Activity,show:true,count:data.events.length},
+      {path:'/incidents',label:'Incidents',icon:Siren,show:true,count:data.incidents.length},
+      {path:'/threat-analytics',label:'Threat Analytics',icon:ChartNoAxesCombined,show:true},
+      {path:'/threat-intelligence',label:'Threat Intelligence',icon:Radar,show:true},
+    ]},
+    {label:'ANALYZE',links:[
+      {path:'/ai-copilot',label:'AI Security Copilot',icon:Bot,show:canManage},
+      {path:'/ml-detection',label:'ML Detection',icon:BrainCircuit,show:true},
+      {path:'/reports',label:'Reports',icon:FileText,show:true},
+    ]},
+    {label:'SYSTEM',links:[
+      {path:'/super-admin',label:'Super Admin',icon:ShieldCheck,show:user.role==='super_admin'},
+      {path:'/integrations',label:'API Integrations',icon:Plug,show:user.role==='admin'},
+      {path:'/settings',label:'Settings',icon:SettingsIcon,show:true},
+    ]},
+  ]
+  const links=groups.flatMap(g=>g.links)
+  const active=links.find(l=>l.path===location.pathname)
+  const hasErrors=Object.keys(data.errors).length>0
+  useEffect(()=>{window.scrollTo(0,0)},[location.pathname])
+  function saveRefresh(value:boolean) {setAutoRefresh(value);localStorage.setItem('sentinelx_auto_refresh',String(value))}
+  const updateIncident=(id:string,status:string)=>{data.updateIncident(id,status);void data.refresh()}
+  const errorsForPage=(location.pathname==='/dashboard'?['stats','activity']:location.pathname==='/incidents'||location.pathname==='/ai-copilot'?['incidents']:location.pathname==='/threat-analytics'?['stats']:['/security-events','/threat-intelligence','/ml-detection'].includes(location.pathname)?['events']:[]) as (keyof typeof data.errors)[]
+  const errorList=errorsForPage.filter(k=>data.errors[k])
+  return <div className="app">
+    <aside className="sidebar">
+      <div className="brand"><div className="brand-icon">S</div><div><h1>SentinelX</h1><span>Security Operations</span></div></div>
+      <nav className="navigation" aria-label="Main navigation">{groups.map(group=><div key={group.label}><p className="nav-label">{group.label}</p>{group.links.filter(l=>l.show).map(l=><button key={l.path} className={`nav-item ${location.pathname===l.path?'active':''}`} aria-current={location.pathname===l.path?'page':undefined} title={l.label} onClick={()=>navigate(l.path)}><l.icon size={17} aria-hidden="true"/><span className="nav-text">{l.label}</span>{'count' in l&&<b>{l.count}</b>}</button>)}</div>)}</nav>
+      <div className="system-status"><div className="status-dot" style={{background: data.loading&&!data.lastSync?'#facc15':hasErrors?'#fb7185':'#22c55e'}}/><div><strong>{data.loading&&!data.lastSync?'Connecting…':hasErrors?'Data refresh incomplete':'API data connected'}</strong><span>{data.lastSync?'Last sync: '+data.lastSync.toLocaleTimeString():'Awaiting data'}</span></div></div>
+    </aside>
+    <main className="main-content">
+      <header className="topbar"><div><p className="eyebrow">SECURITY OPERATIONS CENTER</p><h2>{active?.label||'Security Overview'}</h2></div><div className="topbar-actions">
+        <div className="live-status" data-error={hasErrors}><span/>{hasErrors?'DATA ISSUE':autoRefresh?'AUTO REFRESH':'MANUAL REFRESH'}</div>
+        <button className="icon-button" title="Refresh data" aria-label="Refresh data" disabled={data.loading} onClick={()=>void data.refresh()}><RefreshCw size={17} className={data.loading?'ops-spin':''}/></button>
+        <button className="icon-button" title="Settings" aria-label="Settings" onClick={()=>navigate('/settings')}><SettingsIcon size={17}/></button>
+        <div className="profile"><div className="avatar">{user.username.slice(0,2).toUpperCase()}</div><div><strong>{user.username}</strong><span>{pretty(user.role)}</span></div></div>
+        <button className="icon-button" onClick={onLogout} title="Sign out" aria-label="Sign out"><LogOut size={17}/></button>
+      </div></header>
+      {errorList.length>0&&<Notice error>{errorList.map(k=>`${k}: ${data.errors[k]}`).join(' · ')}. Displayed data may be incomplete or stale. Use Refresh to retry.</Notice>}
+      {!active?.show?<Notice error>You do not have access to this section.</Notice>:<>
+        {data.loading&&!data.lastSync&&!hasErrors&&<p className="ops-muted ops-loading">Loading security data…</p>}
+        {location.pathname==='/dashboard'&&<Dashboard dashboardStats={data.stats} activity={data.activity} canManage={canManage}/>}
+        {location.pathname==='/security-events'&&<SecurityEvents securityEvents={data.events}/>}
+        {location.pathname==='/incidents'&&<Incidents incidents={data.incidents} canManage={canManage} onUpdate={updateIncident}/>}
+        {location.pathname==='/threat-analytics'&&(data.stats?<ThreatAnalytics dashboardStats={data.stats}/>:<Notice>Waiting for dashboard statistics.</Notice>)}
+        {location.pathname==='/threat-intelligence'&&<ThreatIntelligence events={data.events}/>}
+        {location.pathname==='/ai-copilot'&&<AICopilot key={location.search} incidents={data.incidents}/>}
+        {location.pathname==='/ml-detection'&&<MLDetection events={data.events}/>}
+        {location.pathname==='/reports'&&<Reports stats={data.stats} events={data.events} incidents={data.incidents} errors={data.errors}/>}
+        {location.pathname==='/integrations'&&<section id="api-integrations" style={{marginTop:24}}><ApiIntegrations/></section>}
+        {location.pathname==='/super-admin'&&<SuperAdminPanel/>}
+        {location.pathname==='/settings'&&<Settings user={user} autoRefresh={autoRefresh} onAutoRefresh={saveRefresh} onLogout={onLogout}/>}
+      </>}
+      <footer>SentinelX Security Platform · v1.0.0</footer>
+    </main>
+  </div>
+}

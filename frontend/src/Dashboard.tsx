@@ -119,7 +119,11 @@ export default function Dashboard({
       {/* Main Grid */}
       <section className="dashboard-grid">
         {/* Threat Activity */}
-        <div className="panel threat-panel">
+        <div
+  id="threat-analytics"
+  className="panel threat-panel"
+  style={{ scrollMarginTop: '24px' }}
+>
           <div className="panel-header">
             <div>
               <h3>Threat Activity</h3>
@@ -255,7 +259,11 @@ export default function Dashboard({
       </section>
 
       {/* Recent Incidents */}
-      <section className="bottom-grid">
+      <section
+  id="incidents"
+  className="bottom-grid"
+  style={{ scrollMarginTop: '24px' }}
+>
         <div className="panel incidents-panel">
           <div className="panel-header">
             <div>
@@ -265,9 +273,17 @@ export default function Dashboard({
               </span>
             </div>
 
-            <button className="view-all">
-              View all â†’
-            </button>
+            <button
+  className="view-all"
+  onClick={() => {
+    document.getElementById('incidents')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    })
+  }}
+>
+  View all →
+</button>
           </div>
 
           <div className="incident-list">

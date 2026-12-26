@@ -6,6 +6,7 @@ from app.core.auth import hash_password, require_super_admin
 from app.core.database import get_db
 from app.models.organization import Organization
 from app.models.user import User
+from app.core.tenant_names import available_tenant_name
 
 
 router = APIRouter(
@@ -28,21 +29,14 @@ def create_customer(
     db: Session = Depends(get_db),
     current_user: dict = Depends(require_super_admin),
 ):
-    organization_name = data.organization_name.strip()
+    organization_name = available_tenant_name(db, data.organization_name)
     username = data.username.strip().lower()
     email = str(data.email).strip().lower()
 
-    existing_org = (
-        db.query(Organization)
-        .filter(Organization.name == organization_name)
-        .first()
-    )
-
-    if existing_org:
-        raise HTTPException(
-            status_code=409,
-            detail="Organization already exists",
-        )
+    if len(username) < 3 or len(data.admin_name.strip()) < 2:
+        raise HTTPException(status_code=400, detail="Username and administrator name cannot be blank or too short.")
+    if not data.password.strip() or len(data.password.encode("utf-8")) > 72:
+        raise HTTPException(status_code=422, detail="Password must be nonblank and at most 72 UTF-8 bytes.")
 
     existing_username = (
         db.query(User)

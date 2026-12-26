@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-const API_BASE_URL = "http://127.0.0.1:8000";
+import { API_BASE_URL, authenticatedFetch, readSession, organizationLabel } from './lib/api'
 
 type APIKey = {
   id: string;
@@ -31,18 +31,17 @@ export default function ApiIntegrations() {
   const [newKey, setNewKey] = useState("");
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
 
-  const storedUser = localStorage.getItem("sentinelx_user");
-  const currentUser = storedUser ? JSON.parse(storedUser) : null;
+  const currentUser = readSession()?.user;
 
   const organizationName =
-    currentUser?.organization_name || "Unknown Organization";
+    currentUser ? organizationLabel(currentUser) : "Internal";
 
   const loadKeys = async () => {
     try {
       setLoadingKeys(true);
       setError("");
 
-      const response = await fetch(
+      const response = await authenticatedFetch(
         `${API_BASE_URL}/api/integrations/api-keys`,
         {
           headers: getAuthHeaders(),
@@ -78,7 +77,7 @@ export default function ApiIntegrations() {
       setSuccess("");
       setNewKey("");
 
-      const response = await fetch(
+      const response = await authenticatedFetch(
         `${API_BASE_URL}/api/integrations/api-keys`,
         {
           method: "POST",
@@ -121,7 +120,7 @@ export default function ApiIntegrations() {
       setError("");
       setSuccess("");
 
-      const response = await fetch(
+      const response = await authenticatedFetch(
         `${API_BASE_URL}/api/integrations/api-keys/${id}/revoke`,
         {
           method: "PATCH",

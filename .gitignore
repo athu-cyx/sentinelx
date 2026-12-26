@@ -31,3 +31,39 @@ Thumbs.db
 # Local databases
 *.sqlite
 *.sqlite3
+
+# --- SentinelX release: local-only files ---
+.env
+.env.*
+!**/.env.example
+.envrc
+.venv/
+venv/
+node_modules/
+dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.tsbuildinfo
+*.log
+*.pem
+*.key
+*.pfx
+*.p12
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+*.backup
+*.before-*
+*.pre-screen-refactor
+*.safe
+events_backup.py
+SentinelX-backup-*/
+*.zip
+# --- End SentinelX release ---
+
+backend/app/api/events_backup.py
+
+frontend/src/App.tsx.backup

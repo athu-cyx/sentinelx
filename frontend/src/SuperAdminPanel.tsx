@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const API_BASE_URL = 'http://127.0.0.1:8000'
+import { API_BASE_URL, authenticatedFetch } from './lib/api'
 
 type Customer = {
   id: string
@@ -48,10 +48,10 @@ export default function SuperAdminPanel() {
 
     try {
       const [customersResponse, organizationsResponse] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/customers/`, {
+        authenticatedFetch(`${API_BASE_URL}/api/customers/`, {
           headers: getHeaders(),
         }),
-        fetch(`${API_BASE_URL}/api/organizations/`, {
+        authenticatedFetch(`${API_BASE_URL}/api/organizations/`, {
           headers: getHeaders(),
         }),
       ])
@@ -93,7 +93,7 @@ export default function SuperAdminPanel() {
     setError('')
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/customers/`, {
+      const response = await authenticatedFetch(`${API_BASE_URL}/api/customers/`, {
         method: 'POST',
         headers: getHeaders(),
         body: JSON.stringify({
@@ -143,7 +143,7 @@ export default function SuperAdminPanel() {
     try {
       const nextStatus = !customer.is_active
 
-      const response = await fetch(
+      const response = await authenticatedFetch(
         `${API_BASE_URL}/api/customers/${encodeURIComponent(
           customer.id
         )}/status?is_active=${nextStatus}`,

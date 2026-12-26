@@ -36,9 +36,14 @@ def create_api_key(
         require_role("admin")
     ),
 ):
+    organization_name = current_user["organization_name"]
+    if request.organization_name.strip() != organization_name:
+        raise HTTPException(status_code=403, detail="API keys must belong to your organization.")
+    if len(request.name.strip()) < 2:
+        raise HTTPException(status_code=400, detail="API key name must contain at least 2 non-whitespace characters.")
     api_key_record, raw_api_key = create_api_key_record(
         name=request.name.strip(),
-        organization_name=request.organization_name.strip(),
+        organization_name=organization_name,
     )
 
     db.add(api_key_record)
@@ -69,6 +74,7 @@ def list_api_keys(
 ):
     api_keys = (
         db.query(APIKey)
+        .filter(APIKey.organization_name == current_user["organization_name"])
         .order_by(APIKey.created_at.desc())
         .all()
     )
@@ -100,7 +106,7 @@ def revoke_api_key(
 ):
     api_key = (
         db.query(APIKey)
-        .filter(APIKey.id == api_key_id)
+        .filter(APIKey.id == api_key_id, APIKey.organization_name == current_user["organization_name"])
         .first()
     )
 

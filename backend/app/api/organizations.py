@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.auth import require_super_admin
 from app.core.database import get_db
 from app.models.organization import Organization
+from app.core.tenant_names import available_tenant_name
 
 
 router = APIRouter(
@@ -50,25 +51,7 @@ def create_organization(
     current_user: dict = Depends(require_super_admin),
 ):
 
-    name = data.name.strip()
-
-    if not name:
-        raise HTTPException(
-            status_code=400,
-            detail="Organization name cannot be empty",
-        )
-
-    existing = (
-        db.query(Organization)
-        .filter(Organization.name == name)
-        .first()
-    )
-
-    if existing:
-        raise HTTPException(
-            status_code=409,
-            detail="Organization already exists",
-        )
+    name = available_tenant_name(db, data.name)
 
     organization = Organization(
         name=name,
@@ -180,32 +163,13 @@ def update_organization(
             detail="Organization not found",
         )
 
-    if data.name is not None:
-
-        new_name = data.name.strip()
-
-        if not new_name:
-            raise HTTPException(
-                status_code=400,
-                detail="Organization name cannot be empty",
-            )
-
-        existing = (
-            db.query(Organization)
-            .filter(
-                Organization.name == new_name,
-                Organization.id != organization_id,
-            )
-            .first()
+    # Names serve as tenant identifiers across users, events, incidents and keys.
+    # A rename would require a schema migration with stable organization IDs.
+    if data.name is not None and data.name.strip() != organization.name:
+        raise HTTPException(
+            status_code=409,
+            detail="Organization names are immutable. Create a separate tenant or use a planned data migration."
         )
-
-        if existing:
-            raise HTTPException(
-                status_code=409,
-                detail="Organization name already exists",
-            )
-
-        organization.name = new_name
 
     if data.is_active is not None:
         organization.is_active = data.is_active

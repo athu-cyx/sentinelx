@@ -2,9 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.core.auth import create_access_token, verify_password
+from app.core.auth import create_access_token, verify_password, ALL_ROLES
 from app.core.database import get_db
 from app.models.user import User
+from app.models.organization import Organization
 
 
 router = APIRouter(
@@ -49,6 +50,15 @@ def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password",
         )
+
+    if user.role not in ALL_ROLES:
+        raise HTTPException(status_code=403, detail="User account role is invalid.")
+
+    organization_name = user.organization_name or ("Internal" if user.role != "super_admin" else None)
+    if organization_name:
+        organization = db.query(Organization).filter(Organization.name == organization_name).first()
+        if organization is not None and not organization.is_active:
+            raise HTTPException(status_code=403, detail="Organization is inactive.")
 
     access_token = create_access_token(
         username=user.username,

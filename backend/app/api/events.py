@@ -1,6 +1,6 @@
 from datetime import datetime, timezone, timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -152,6 +152,11 @@ def create_event(
     ),
     organization_name: str = "Internal",
 ):
+    # The authenticated organization determines where events are stored.
+    organization_name = current_user.get("organization_name")
+    if not organization_name:
+        raise HTTPException(status_code=403, detail="An organization is required for event ingestion.")
+
     # ---------------------------------------------------------
     # 1. Create and store incoming security event
     # ---------------------------------------------------------
@@ -169,7 +174,7 @@ def create_event(
         severity="low",
         risk_score=0,
         status="new",
-        raw_data=event.raw_data,
+        raw_data={k: v for k, v in (event.raw_data or {}).items() if k != "_sentinelx_detection"},
         description=event.description,
     )
 
@@ -214,6 +219,18 @@ def create_event(
         unique_locations=ml_features["unique_locations"],
         request_frequency=ml_features["request_frequency"],
     )
+
+    # Store backend-generated prediction and feature evidence for new events.
+    # Existing records can remain unchanged; no migration is needed.
+    new_event.raw_data = {
+        **(new_event.raw_data or {}),
+        "_sentinelx_detection": {
+            "event_id": new_event.id,
+            "anomaly": bool(ml_detection["anomaly"]),
+            "rule_detected": bool(rule_detection["detected"]),
+            "features": ml_features,
+        },
+    }
 
     # ---------------------------------------------------------
     # 5. Combine Rule + ML detection
@@ -302,6 +319,8 @@ def create_event(
                     f"Status: {incident.status}\n\n"
                     f"Reason:\n{incident.description}\n"
                 ),
+                 db=db,
+                 incident_number=incident.incident_number,
             )
 
         # -----------------------------------------------------
@@ -416,12 +435,32 @@ def get_events(
         .all()
     )
 
-    return {
-        "count": len(events),
-        "events": events,
-    }
-
-    return {
-        "count": len(events),
-        "events": events,
-    }
+    rows = []
+    for event in events:
+        raw = event.raw_data if isinstance(event.raw_data, dict) else {}
+        telemetry = raw.get("_sentinelx_detection")
+        if not (
+            isinstance(telemetry, dict)
+            and telemetry.get("event_id") == event.id
+            and isinstance(telemetry.get("anomaly"), bool)
+            and isinstance(telemetry.get("rule_detected"), bool)
+            and isinstance(telemetry.get("features"), dict)
+        ):
+            telemetry = None
+        rows.append({
+            "id": event.id,
+            "organization_name": event.organization_name,
+            "timestamp": event.timestamp,
+            "event_type": event.event_type,
+            "source_ip": event.source_ip,
+            "username": event.username,
+            "device": event.device,
+            "location": event.location,
+            "severity": event.severity,
+            "risk_score": event.risk_score,
+            "status": event.status,
+            "description": event.description,
+            "raw_data": {k: v for k, v in raw.items() if k != "_sentinelx_detection"},
+            "ml_telemetry": telemetry,
+        })
+    return {"count": len(rows), "events": rows}
