@@ -61,7 +61,7 @@ export default function AICopilot({incidents}: {incidents: Incident[]}) {
         <textarea aria-label="Ask a security question" placeholder="Example: Why are these failed logins risky?" value={question} maxLength={1000} rows={3} onChange={e=>setQuestion(e.target.value)} disabled={asking||busy}/>
         <div className="ops-actions"><span className="ops-muted">{question.length}/1000</span><button className="ops-button primary" disabled={!question.trim()||asking||busy||Boolean(id&&!selected)} type="submit">{asking?'Thinking…':'Ask AI'}</button></div>
       </form>
-      <p className="ops-muted">Uses your organization's incident metadata and event counts. AI suggestions require analyst review. Do not enter passwords or secrets.</p>
+      <p className="ops-muted">Uses your organization's incident metadata and event counts. AI suggestions require analyst review. Do not enter passwords or secrets. {import.meta.env.VITE_API_BASE_URL === '/' && 'Cloud mode sends limited security metadata and your question to Cloudflare AI. Do not submit identifiable details, credentials or private logs.'}</p>
     </Panel>
     <Panel title="Incident investigation" subtitle="Generate a structured threat summary, risk explanation, investigation steps, and recommended action.">
       {!incidents.length?<Empty>No incidents available to analyze.</Empty>:<div className="ops-actions"><button disabled={!selected||busy||asking} className="ops-button primary" onClick={()=>void run()}>{busy?'Analyzing…':'Run AI analysis'}</button>{!selected&&<span className="ops-muted">Select an incident above to enable analysis.</span>}</div>}

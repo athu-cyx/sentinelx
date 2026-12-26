@@ -1,4 +1,4 @@
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL === '/' ? window.location.origin : (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
 export const SESSION_EXPIRED = 'sentinelx:session-expired'
 export type User = { username: string; email: string; role: string; organization_name?: string | null }
 export type DashboardStats = {

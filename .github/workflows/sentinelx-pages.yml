@@ -1,0 +1,40 @@
+name: Publish SentinelX project site
+on:
+  push:
+    branches: [main]
+    paths: ['deployment/pages/**', '.github/workflows/sentinelx-pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: sentinelx-pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Set verified cloud application URL
+        env:
+          APP_URL: ${{ vars.SENTINELX_APP_URL }}
+        run: |
+          python - <<'PY'
+          import os, re
+          from pathlib import Path
+          url = os.environ["APP_URL"].strip().rstrip("/")
+          if not re.fullmatch(r"https://[a-z0-9-]+\.onrender\.com", url):
+              raise SystemExit("Set repository variable SENTINELX_APP_URL to the HTTPS Render service URL.")
+          path = Path("deployment/pages/index.html")
+          path.write_text(path.read_text().replace("__SENTINELX_APP_URL__", url), encoding="utf-8")
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: deployment/pages
+      - uses: actions/deploy-pages@v4
+        id: deployment
